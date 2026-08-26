@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday, Handsome!</title>
+    <style>
+        /* Base setup to make everything look pretty and centered */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #121212; /* Dark background so the fireworks look amazing */
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* The container box for your messages */
+        .card-container {
+            background-color: rgba(30, 30, 30, 0.75);
+            backdrop-filter: blur(10px); /* Makes the box look glassy */
+            width: 90%;
+            max-width: 450px;
+            height: 520px;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            z-index: 10; /* Keeps the text box in front of the fireworks */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        /* Hide all pages by default */
+        .page {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            width: 100%;
+            animation: fadeIn 0.6s ease-in-out forwards;
+        }
+
+        /* Show the page that is currently active */
+        .page.active {
+            display: flex;
+        }
+
+        /* Smooth fade-in animation for the text */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Styling for the big headings */
+        h1 {
+            font-size: 2.3rem;
+            color: #ff477e;
+            margin-bottom: 20px;
+            line-height: 1.4;
+            text-shadow: 0 0 10px rgba(255, 71, 126, 0.3);
+        }
+
+        /* Styling for the small helper text */
+        p {
+            font-size: 1rem;
+            color: #b3b3b3;
+            margin-bottom: 25px;
+        }
+
+        .emoji {
+            font-size: 4.5rem;
+            margin-bottom: 20px;
+        }
+
+        /* The clickable buttons */
+        .btn {
+            background: linear-gradient(45deg, #ff477e, #ff85a2);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 5px 15px rgba(255, 71, 126, 0.4);
+            margin-top: auto;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 71, 126, 0.6);
+        }
+
+        /* Audio player custom styles for page 3 */
+        .music-controls {
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .music-btn {
+            background: none;
+            border: none;
+            color: #ff477e;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        /* Canvas element where the fireworks will be drawn */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1; /* Puts fireworks in the background */
+            pointer-events: none; /* Allows clicks to pass through to the buttons */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Music Audio Element -->
+    <!-- REPLACE THE URL INSIDE src="" WITH YOUR OWN DIRECT AUDIO LINK IF YOU WANT A SPECIFIC SONG -->
+    <audio id="bgMusic" loop>
+        <source src="https://soundhelix.com" type="audio/mpeg">
+    </audio>
+
+    <!-- This is the drawing board for the fireworks -->
+    <canvas id="fireworksCanvas"></canvas>
+
+    <div class="card-container">
+        
+        <!-- PAGE 1 -->
+        <div id="page1" class="page active">
+            <span class="emoji">✨</span>
+            <h1>Hey handsome,<br>it's 27th of august</h1>
+            <p>Click below to see a secret message...</p>
+            <button class="btn" onclick="nextPage(2)">Next ❤️</button>
+        </div>
+
+        <!-- PAGE 2 -->
+        <div id="page2" class="page">
+            <span class="emoji">👑</span>
+            <h1>I love you so much<br>you're my zade</h1>
+            <p>And there is one more thing...</p>
+            <button class="btn" onclick="nextPage(3)">Click Me! 🎉</button>
+        </div>
+
+        <!-- PAGE 3 -->
+        <div id="page3" class="page">
+            <span class="emoji">🎂🎸</span>
+            <h1>Happy Birthday!</h1>
+            <p>May your day be as bright and amazing as you are!</p>
+            
+            <!-- Custom mini player so he knows music is playing and can turn it off if he wants -->
+            <div class="music-controls">
+                <button class="music-btn" id="playPauseBtn" onclick="toggleMusic()">⏸</button>
+                <span id="musicStatus">Playing birthday music...</span>
+            </div>
+
+            <button class="btn" onclick="nextPage(1)">See Again 🔄</button>
+        </div>
+
+    </div>
+
+    <script>
+        let fireworksInterval;
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        const audio = document.getElementById('bgMusic');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const musicStatus = document.getElementById('musicStatus');
+
+        // Adjust canvas size to fit the screen perfectly
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Setup for the fireworks system
+        let particles = [];
+        
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 6 + 2;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.alpha = 1;
+                this.gravity = 0.1;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.alpha -= 0.015;
+            }
+        }
+
+        function createFirework(x, y) {
+            const colors = ['#ff477e', '#ff85a2', '#00f5d4', '#7b2cbf', '#9d4edd', '#ffb703', '#00b4d8'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            for (let i = 0; i < 60; i++) {
+                particles.push(new Particle(x, y, randomColor));
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(18, 18, 18, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach((particle, index) => {
+                if (particle.alpha <= 0) {
+                    particles.splice(index, 1);
+                } else {
+                    particle.update();
+                    particle.draw();
+                }
+            });
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // Music control toggle function
+        function toggleMusic() {
+            if (audio.paused) {
+                audio.play();
+                playPauseBtn.textContent = '⏸';
+                musicStatus.textContent = 'Playing birthday music...';
+            } else {
+                audio.pause();
+                playPauseBtn.textContent = '▶';
+                musicStatus.textContent = 'Music paused';
+            }
+        }
+
+        // Function to handle switching between the pages
+        function nextPage(pageNumber) {
+            clearInterval(fireworksInterval);
+
+            // Hide all pages
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(page => page.classList.remove('active'));
+
+            // Show the target page
+            document.getElementById('page' + pageNumber).classList.add('active');
+
+            // ACTIONS FOR PAGE 3 (Fireworks + Music Start)
+            if (pageNumber === 3) {
+                // Try playing the background music automatically on button click
+                audio.play().catch(error => {
+                    console.log("Playback prevented by browser config. User needs to toggle manually.");
+                    playPauseBtn.textContent = '▶';
+                    musicStatus.textContent = 'Tap to play music';
+                });
+
+                // Start fireworks immediately
+                createFirework(canvas.width / 2, canvas.height / 3);
+                createFirework(canvas.width * 0.25, canvas.height * 0.4);
